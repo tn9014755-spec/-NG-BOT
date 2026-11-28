@@ -1,7 +1,7 @@
 // Nhận ảnh tổng hợp Flash Sale (sữa / bia / nước giải khát) và đẩy vào nhóm LINE.
 // POST /api/flash-sale  header x-push-key: <FLASH_PUSH_KEY>
 // body JSON: { image: "<base64 PNG/JPEG>", text?: "lời nhắn kèm", to?: "groupId" }
-// Có ảnh → chỉ gửi ảnh (text bị bỏ, trừ dòng cảnh báo pin 🔋). Không ảnh → gửi text.
+// Có ảnh → chỉ gửi ảnh (text bị bỏ hẳn). Không ảnh → gửi text.
 // Mặc định gửi vào các nhóm đang nhận nhắc MT (hoặc FLASH_SALE_TO nếu có).
 const express = require("express"), crypto = require("crypto"), fs = require("fs"), path = require("path");
 const DIR = path.join(__dirname, "data", "flash_sale");
@@ -71,10 +71,7 @@ module.exports = function register(app, { push, targets }) {
       const base = String(process.env.PUBLIC_BASE_URL || `https://${req.get("host")}`).replace(/\/$/, "");
       const url = `${base}/flash-sale/${name}`;
       const msgs = [];
-      // Báo cáo dạng ảnh: chỉ gửi ảnh, bỏ lời nhắn kèm (theo yêu cầu anh Đăng 29/11/2026).
-      // Ngoại lệ: giữ dòng cảnh báo pin khi máy chạy báo cáo chưa cắm sạc.
-      const pin = String(req.body?.text || "").split("\n").filter(l => l.includes("🔋")).join("\n").trim();
-      if (pin) msgs.push({ type: "text", text: pin.slice(0, 4900) });
+      // Báo cáo dạng ảnh: chỉ gửi ảnh, bỏ hẳn lời nhắn kèm (theo yêu cầu anh Đăng 29/11/2026).
       msgs.push({ type: "image", originalContentUrl: url, previewImageUrl: url });
       const env = String(process.env.FLASH_SALE_TO || "").split(/[;,\s]+/).filter(Boolean);
       const to = req.body?.to ? [String(req.body.to)] : (env.length ? env : targets());
